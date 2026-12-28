@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>勇敢小英雄：手術室大冒險</title>
-<meta name="claude:search" content="給小朋友玩的手機網頁闖關遊戲，共25關，從手術室走到恢復室回家。有單手模式，打點滴的小朋友用一根手指就能玩，小英雄會自己走，還有從烏龜到兔子的速度拉桿。可愛的角色、明亮的醫院場景和音效。">
+<meta name="claude:search" content="給小朋友玩的手機網頁闖關遊戲，共25關，另有隨時可玩的水上樂園3D泳圈漂流，從手術室走到恢復室回家。有單手模式，打點滴的小朋友用一根手指就能玩，小英雄會自己走，還有從烏龜到兔子的速度拉桿。可愛的角色、明亮的醫院場景和音效。">
 <style>
 :root{--teal:#3bb7a5;--teal-d:#23887a;--ink:#2d3a4a}
 [hidden]{display:none!important}
@@ -176,6 +176,12 @@ button{font-family:inherit;cursor:pointer;border:none}
 .cert{border:8px double #f5a300;border-radius:24px;padding:16px 24px;background:linear-gradient(#fffdf2,#fff3d1)}
 .cert h2{color:#d97706}
 .cert input{font-size:28px;font-weight:900;text-align:center;border:none;border-bottom:3px dashed #d97706;background:transparent;width:260px;font-family:inherit;color:var(--ink);user-select:text;-webkit-user-select:text}
+/* 水上樂園：噗噗泳圈 */
+#raft{background:#6cc6f5;z-index:7;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);font-size:24px;font-weight:800}
+#raft iframe{position:absolute;left:0;top:env(safe-area-inset-top);width:100%;height:calc(100% - env(safe-area-inset-top));border:0}
+#raftWait{display:flex;flex-direction:column;gap:18px;align-items:center;z-index:1}
+.raftGo{flex:1;min-height:76px;border-radius:22px;background:#ff7b9c;color:#4a0b28;box-shadow:0 6px 0 #d8587a;font-size:clamp(20px,3.4vw,28px);font-weight:900;padding:10px 14px;line-height:1.25}
+.raftGo small{display:block;font-size:15px;font-weight:700}
 /* v25: new levels 21-25 */
 .curtain{position:absolute;width:146px;height:304px;transform:translateX(-50%);transform-origin:0 0;border-radius:0 0 18px 18px;box-shadow:0 6px 0 rgba(0,0,0,.1);transition:transform .35s ease;cursor:pointer;z-index:2}
 .curtain.open{transform:translateX(-50%) scaleX(.14)}
@@ -301,6 +307,9 @@ button{font-family:inherit;cursor:pointer;border:none}
     <div id="miniTip">📱 轉橫的畫面會更大喔！</div>
   </div>
 </div>
+
+<!-- RAFT -->
+<div id="raft" class="screen"><div id="raftWait">泳圈充氣中…<button class="btn g sm" id="raftBack">🗺️ 回地圖</button></div></div>
 
 <!-- CLEAR -->
 <div id="clear" class="screen">
@@ -438,6 +447,7 @@ const LEVELS=[
 
 /* ---------- map ---------- */
 function buildMap(){const box=$('mapScroll');box.innerHTML='';
+ {const d=document.createElement('div');d.className='zone';d.style.cssText='background:#c9efff;border:4px solid #2f9fe0';d.innerHTML=`<div class="zl"><img src="${window.HEAD_URL||SPR.robot}" alt=""><span style="color:#17699c">水上樂園</span></div><button class="raftGo" id="raftGo">🍩 噗噗泳圈大冒險<small>隨時都可以玩，一根手指就行！</small></button>`;box.appendChild(d);d.querySelector('button').onclick=()=>{ac();SFX.tap();openRaft()}}
  ZONES.forEach((z,zi)=>{const d=document.createElement('div');d.className='zone';d.style.background=z.band;d.style.border='4px solid '+z.top;
   const npc=['nurse_girl','robot','doctor','nurse_boy','mom'][zi];
   d.innerHTML=`<div class="zl"><img src="${SPR[npc]}"><span style="color:${z.top}">${z.name}</span></div><div class="nodes"></div>`;
@@ -450,6 +460,16 @@ function buildMap(){const box=$('mapScroll');box.innerHTML='';
    nodes.appendChild(b)}
   box.appendChild(d)});
  const c=box.querySelector('.node.cur');if(c)setTimeout(()=>c.scrollIntoView({block:'center',behavior:'smooth'}),50)}
+
+/* ---------- 水上樂園（raft.html）---------- */
+let raftF=null;
+function openRaft(){closeRaft();$('raftWait').style.visibility='';raftF=document.createElement('iframe');raftF.title='噗噗泳圈大冒險';raftF.allow='autoplay';raftF.style.opacity=0;raftF.src='raft.html';$('raftWait').before(raftF);overlay('raft',true)}
+function closeRaft(){if(raftF)raftF.remove();raftF=null;overlay('raft',false)}
+$('raftBack').onclick=closeRaft;
+addEventListener('message',e=>{if(!raftF||e.source!==raftF.contentWindow||!e.data)return;
+ if(e.data.raft==='ready'){let face=null;if(faceImg){const t=document.createElement('canvas');t.width=t.height=256;t.getContext('2d').drawImage(faceImg,0,0,256,256);face=t.toDataURL('image/jpeg',.85)}
+  raftF.contentWindow.postMessage({hero:'init',sound:SAVE.sound,face},'*');raftF.style.opacity=1;$('raftWait').style.visibility='hidden'}
+ if(e.data.raft==='exit')closeRaft()});
 
 /* =========================================================
    PLATFORMER
